@@ -175,7 +175,7 @@ authorizer JWT. `HttpAnswerStore` ya envía `x-api-key` cuando `QUESTIONS_API_KE
 API la ignora.
 
 **¿Qué mejorarías después?**
-Autenticación, luego ejecutar de verdad los workflows y la imagen de Docker, luego una clave o
+Autenticación, luego ejecutar de verdad los workflows manuales de despliegue, luego una clave o
 índice diseñado para las consultas que la gente hace (hoy las búsquedas son scans).
 
 ## Límites conocidos y qué haría después
@@ -183,7 +183,7 @@ Autenticación, luego ejecutar de verdad los workflows y la imagen de Docker, lu
 - **Sin autenticación ni autorización** en ninguna ruta de la API. Después: API key y luego un authorizer.
 - **Nada está desplegado.** La plantilla SAM pasa `sam validate --lint`; Terraform se validó y
   nunca se aplicó. El plan opcional en HCP Terraform solo corre si está configurado; apply es manual.
-- **La imagen de Docker y los workflows de GitHub nunca se construyeron ni se ejecutaron** antes de publicar.
+- **Los workflows manuales de despliegue, publicación y Terraform nunca se han ejecutado.** La CI sí corre, y construye y arranca la imagen del bot.
 - **Las búsquedas son scans**, y `PUT /batch` no es atómico: un fallo a medias puede dejar una parte escrita.
 - **Un solo sitio con navegador real incluido**, inventado. El conector puede describir otros, pero aquí no hay configuración de ningún sitio real y quien lo use debe tener permiso. El aprendizaje confía en la corrección del sitio.
 - **Solo escala de práctica.** Sin pruebas de carga, sin métricas, sin uso en producción.

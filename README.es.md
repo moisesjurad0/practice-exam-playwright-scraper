@@ -38,7 +38,7 @@ mastered exam 1 in 2 attempts
 | **Sitio de ejemplo** | Un sitio de examen inventado que corrige un intento y muestra la corrección, servido en local. Un sitio simulado en Python puro no necesita navegador. | [`packages/bot/src/exam_bot/sample_site`](packages/bot/src/exam_bot/sample_site) |
 | **Pruebas** | Unitarias, suites de contrato para cada punto de enchufe, la regla de dependencias y pruebas de extremo a extremo con navegador real. | [`packages/*/tests`](packages), [`tests`](tests) |
 | **Infraestructura** | Terraform para un host EC2 con Docker, cerrado por defecto; plantilla SAM para la API. | [`infra`](infra), [`packages/api/template.yaml`](packages/api/template.yaml) |
-| **Pipelines** | CI (lint, tipos, pruebas, comprobaciones de Terraform, build de Docker); plan opcional en HCP Terraform; despliegues manuales e inertes. | [`.github/workflows`](.github/workflows) |
+| **Pipelines** | CI (lint, tipos, pruebas, comprobaciones de Terraform, build y ejecución de la imagen Docker); plan opcional en HCP Terraform; despliegues manuales e inertes. | [`.github/workflows`](.github/workflows) |
 | **Decisiones** | 16 ADR, 9 especificaciones con trazabilidad y las notas de arquitectura. | [`docs/adr`](docs/adr), [`docs/specs`](docs/specs), [`docs/architecture`](docs/architecture) |
 
 ¿Eres nuevo aquí? Lee la [guía de lectura](docs/reading-guide/README.es.md): diez minutos, una petición seguida de punta a punta y preguntas probables con respuestas cortas y honestas.
@@ -150,7 +150,7 @@ uv run pytest packages tests -q -m "not browser"                 # 402 passed, 4
 - Es un proyecto de práctica. **No está desplegado** y no tiene escala ni tráfico de producción.
 - La API **no tiene autenticación**. El bot puede enviar una cabecera `x-api-key`; la API la ignora. No la expongas.
 - Las búsquedas en DynamoDB son scans: bien para una tabla pequeña, mal para una grande.
-- `packages/bot/Dockerfile` y los workflows de GitHub Actions se escribieron y se comprobaron ejecutando sus comandos en local. La imagen **no se construyó** y los workflows **no se han ejecutado** en GitHub. Terraform se validó (`fmt`, `validate`), nunca se aplicó.
+- La CI corre en GitHub Actions y además construye la imagen del bot, la arranca y ejecuta dentro el examen de ejemplo. La imagen **no está publicada**, y los workflows manuales de despliegue, publicación y Terraform **no se han ejecutado**. Terraform se validó (`fmt`, `validate`), nunca se aplicó.
 - El único sitio con navegador real que se incluye es un **sitio de ejemplo inventado**. Otro sitio es un archivo de configuración para `--site configured` (o su propio adaptador), y solo los sitios cuyos términos permitan el acceso automatizado deberían tenerlo: tú eres responsable de tener permiso, y ninguna configuración de un sitio real forma parte de este repositorio. El conector no tiene inicio de sesión, CAPTCHA, proxies ni funciones de sigilo, a propósito.
 - El aprendizaje supone que la corrección del sitio es veraz y que el texto de una pregunta la identifica.
 

@@ -1,7 +1,7 @@
 # Spec 005: delivery pipeline
 
-What the GitHub Actions workflows check and what they do and do not do. The workflows have not
-been run on GitHub from this repository's history; the Terraform steps were run locally.
+What the GitHub Actions workflows check and what they do and do not do. CI runs on GitHub
+Actions; the manual deploy and publish workflows have not run.
 
 ## CI (`ci.yml`)
 
@@ -14,7 +14,7 @@ been run on GitHub from this repository's history; the Terraform steps were run 
 | 5 | **Given** a failing test under `packages` **When** `test` runs **Then** the job fails | `test` |
 | 6 | **Given** a broken page flow **When** `e2e` runs with Chromium **Then** the job fails | `e2e` |
 | 7 | **Given** unformatted or invalid Terraform **When** `terraform` runs `fmt -check`, `init -backend=false` and `validate` **Then** the job fails | `terraform` |
-| 8 | **Given** a bot `Dockerfile` that does not build **When** `docker` runs **Then** the job fails, and a good build is never pushed (`push: false`) | `docker` |
+| 8 | **Given** a bot image that does not build, start or master the sample exam **When** `docker` runs **Then** the job fails, and a good build is never pushed (`push: false`) | `docker` |
 
 ## Manual deploy (`deploy-api.yml`)
 

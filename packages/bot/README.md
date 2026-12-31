@@ -68,4 +68,4 @@ uv run pytest packages/bot -m "not browser"                      # no browser ne
 uv run lint-imports                                              # dependency rule, 7 contracts
 ```
 
-`packages/bot/Dockerfile` is written but **not built** on the author's machine.
+CI builds `packages/bot/Dockerfile`, starts it and runs the sample exam inside it. The image is not published.

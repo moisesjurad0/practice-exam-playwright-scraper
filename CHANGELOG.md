@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 
 ## [Unreleased]
 
+### Fixed
+
+- The bot image installs `libatomic1`, which the Playwright driver needs on the slim base image. CI now starts the built image and runs the sample exam inside it.
+
 ### Added
 
 - `scripts/record_video.py` records the complete run on the sample exam with Playwright's video recording (both attempts, slowed down, page zoom 2 for 1520 x 1280 sharp frames) and joins it into `master.webm` and `master.mp4`; `scripts/build_gif.py` builds the README GIF from that video and an editable cut list (`docs/showcase/cutlist.toml`), with cards whose numbers come from the recorded run. `BrowserOptions` gained `record_video_dir` (`EXAM_BOT_RECORD_VIDEO_DIR`) and `page_zoom` (`EXAM_BOT_PAGE_ZOOM`); the recording is finished before the browser closes. See `docs/showcase/re-editing-the-gif.md`.

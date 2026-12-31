@@ -183,7 +183,7 @@ Specs 005 (delivery pipeline) and 006 (Terraform provisioning, rows 1 to 12) des
 workflows and the Terraform example do. They are not covered by tests in this suite: their
 checks are the CI jobs themselves (`lint`, `test`, `e2e`, `terraform`, `docker`), a YAML parse and
 `terraform validate` run locally, and review. Their rows point at workflow steps, not at test
-names, and the specs say that the workflows have not run on GitHub from this history.
+names. CI runs on GitHub Actions; the manual deploy, publish and Terraform workflows have not run.
 
 ## Gaps: behaviour with no test
 

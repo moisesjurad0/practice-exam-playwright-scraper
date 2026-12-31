@@ -170,7 +170,7 @@ authorizer. `HttpAnswerStore` already sends `x-api-key` when `QUESTIONS_API_KEY`
 ignores it.
 
 **What would you improve next?**
-Authentication, then run the workflows and the Docker image for real, then a key or index
+Authentication, then run the manual deploy workflows for real, then a key or index
 designed for the queries people make (searches are scans today).
 
 ## Known limits and what I would do next
@@ -178,7 +178,7 @@ designed for the queries people make (searches are scans today).
 - **No authentication or authorisation** on any API route. Next: API key, then an authorizer.
 - **Nothing is deployed.** The SAM template passes `sam validate --lint`; Terraform was validated,
   never applied. The optional HCP Terraform plan runs only when configured; apply is manual.
-- **The Docker image and the GitHub workflows were never built or run** before publishing.
+- **The manual deploy, publish and Terraform workflows have never run.** CI runs, and builds and starts the bot image.
 - **Searches are scans**, and `PUT /batch` is not atomic: a failure midway can leave part written.
 - **One real-browser site shipped**, invented. The connector can describe others, but no configuration for a real site is here, and the user must have permission. Learning trusts the site's feedback.
 - **Practice scale only.** No load tests, no metrics, no production use.

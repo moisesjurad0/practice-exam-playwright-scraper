@@ -19,7 +19,8 @@ be made to work with the manual steps below. What was checked locally:
 | The bot server configured only by environment, started with `POST /run/1`, read back with `GET /run/1`, answers stored through the API | the local rehearsal described under "What was rehearsed locally" |
 | The Dockerfile, the compose template, `main.tf` and the `.env` example agree on ports, file names and setting names | `tests/infra/test_host_wiring.py` |
 
-What was **not** checked: the Docker image was never built, the host never booted, the workflows
+CI on GitHub Actions builds the image, starts it and runs the sample exam inside it. What was **not**
+checked: the image was never published, the host never booted, the deploy and Terraform workflows
 never ran, HCP Terraform and AWS were never contacted, the API was never deployed.
 
 ## The chain, step by step
@@ -32,7 +33,7 @@ never ran, HCP Terraform and AWS were never contacted, the API was never deploye
 | 4 | Terraform creates the EC2 host, its security group and rules | HCP Terraform | works by reading; the example now uses `t3a.small` |
 | 5 | **The API (DynamoDB, Lambda, API Gateway) is not created by this Terraform.** It is a SAM stack (`packages/api/template.yaml`), deployed by `deploy-api.yml` or `sam deploy` | you / GitHub Actions | **gap G1**: a second pipeline, outside HCP |
 | 6 | First boot: cloud-init installs Docker and the Compose plugin, writes `docker-compose.yml` and `.env`, pulls the image, starts it | the host | needs the image to exist and be public (gap G3) |
-| 7 | The container runs `exam-bot serve --serve-sample`; the sample site is served inside the container on 127.0.0.1 and Chromium drives it there | the container | the sample site needs nothing from the host; the image build is unverified |
+| 7 | The container runs `exam-bot serve --serve-sample`; the sample site is served inside the container on 127.0.0.1 and Chromium drives it there | the container | the sample site needs nothing from the host; CI runs exactly this on a GitHub runner |
 | 8 | `POST /run/1` starts the exam; the bot learns over HTTP through `EXAM_BOT_API_URL` | you | **fixed**: the CLI now reads `EXAM_BOT_STORE` and `EXAM_BOT_API_URL` |
 | 9 | `GET /run/1` shows 40 % then 100 % | you | **fixed**: the endpoint is new |
 | 10 | `GET <api>/api/v1/questions/` shows 14 records; the DynamoDB console shows the same items | you | works by reading |
@@ -58,12 +59,12 @@ a validation that needs a cloud account. **L** is a new subsystem or a design de
 | --- | --- | --- | --- |
 | G1 | The API is deployed by SAM, not by Terraform. "HCP applies and AWS resources exist" is only true of the EC2 host | the video has two pipelines, or one is rewritten. Today: SAM runs as its own scene (`deploy-api.yml` through OIDC, or `sam deploy`) and `ApiUrl` is pasted into `container_env.EXAM_BOT_API_URL` in the workspace | **L** to move DynamoDB, Lambda and API Gateway into Terraform (an ADR, an artifact, tests); **S** to accept the manual hop |
 | G2 | `EXAM_BOT_API_URL` has to be copied by hand from the SAM output into the HCP workspace | a person sits between two stacks | **S** manual; **M** to read it from a shared output |
-| G3 | The image was never built. `packages/bot/Dockerfile` was written without a build; the publish workflow needs the repository on GitHub, the variable `DOCKER_IMAGE`, and the package must be public so the host can pull without logging in | the host would start with nothing to run. A failed build is possible | **S** if it builds, **M** if it does not |
-| G4 | The repository is local only. Plan and apply run from GitHub Actions, which needs it published; `production` reviewers need a public repository or a paid plan | the "approve" scene | **S** (your decision to publish) |
+| G3 | The image is built and run by CI but not published. The publish workflow needs the variable `DOCKER_IMAGE`, and the package must be public so the host can pull without logging in | the host would start with nothing to run | **S** |
+| G4 | Plan and apply run from GitHub Actions and `production` needs reviewers. A public repository allows them; none are configured | the "approve" scene | **S** |
 | G5 | No SSM role on the instance. The variable text suggests Session Manager, but no instance profile is created, and SSH is closed | no shell for debugging; the video does not need one | **M** (an instance profile, a policy, a test of the plan) |
 | G6 | The API has no authentication and a public URL while it exists | anyone who sees the URL can write to the table | **M** (an API key on API Gateway, the bot already sends `x-api-key`), or keep it up for minutes and never show the URL |
 | G7 | First boot is slow and silent: `dnf update`, Docker, the Compose download and a large image pull. Nothing says when it is ready except `GET /ok` | the video needs a cut or a time-lapse. The duration was not measured | **S** (wait for `/ok`) |
-| G8 | Playwright's Chromium runs as a non-root user inside the container. Playwright launches Chromium with its sandbox disabled by default, so it is expected to work, but nothing was run | the bot could fail at the first browser launch | verified only by running the image: **S** if it works |
+| G8 | Playwright's Chromium runs as a non-root user inside the container. Seen working in CI on a GitHub runner; not on the EC2 host | the bot could fail at the first browser launch on the host | **S** |
 | G9 | No destroy workflow, on purpose (apply is manual and gated; destroying is the same kind of act) | the destroy scene uses the HCP UI | **S** to add one with the same gate |
 | G10 | The AWS provider needs the account's default VPC; some accounts have none | the plan fails | **S** (create one, or pass a subnet: **M**) |
 | G11 | The workspace variables `allowed_http_cidrs` (a list) and `container_env` (a map) must be created as HCL variables; `allowed_http_cidrs` holds your own address | wrong type, or your IP on screen | **S** |
@@ -240,8 +241,8 @@ host, the network or the cloud.
 
 ## Not verified
 
-- Anything in AWS, HCP Terraform or GitHub Actions: no account was contacted.
-- That the Docker image builds, starts, and that Chromium launches in it.
+- Anything in AWS or HCP Terraform: no account was contacted. Of GitHub Actions, only CI has run.
+- That the image starts and Chromium launches on the EC2 host (seen only on a GitHub runner).
 - That `t3a.nano` is too small (expected) and that `t3a.small` is enough (expected).
 - The IAM policy above: derived from the resources, never run against a plan.
 - The duration of the first boot and of an attempt on the host.

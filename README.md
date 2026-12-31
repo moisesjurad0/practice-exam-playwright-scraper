@@ -38,7 +38,7 @@ mastered exam 1 in 2 attempts
 | **Sample site** | An invented exam site that grades an attempt and shows feedback, served locally. A pure-Python simulated site needs no browser. | [`packages/bot/src/exam_bot/sample_site`](packages/bot/src/exam_bot/sample_site) |
 | **Tests** | Unit, contract suites for each plug point, the dependency rule, and end-to-end tests with a real browser. | [`packages/*/tests`](packages), [`tests`](tests) |
 | **Infrastructure** | Terraform for one EC2 Docker host, closed by default; SAM template for the API. | [`infra`](infra), [`packages/api/template.yaml`](packages/api/template.yaml) |
-| **Pipelines** | CI (lint, types, tests, Terraform checks, Docker build); optional HCP Terraform plan; manual, inert deploys. | [`.github/workflows`](.github/workflows) |
+| **Pipelines** | CI (lint, types, tests, Terraform checks, Docker build and run); optional HCP Terraform plan; manual, inert deploys. | [`.github/workflows`](.github/workflows) |
 | **Decisions** | 16 ADRs, 9 specs with traceability, and the architecture notes. | [`docs/adr`](docs/adr), [`docs/specs`](docs/specs), [`docs/architecture`](docs/architecture) |
 
 New here? Read the [reading guide](docs/reading-guide/README.md): ten minutes, one request traced end to end, likely questions with short honest answers.
@@ -150,7 +150,7 @@ uv run pytest packages tests -q -m "not browser"                 # 402 passed, 4
 - This is a practice project. It is **not deployed** and has no production scale or traffic.
 - The API has **no authentication**. The bot can send an `x-api-key` header; the API ignores it. Do not expose it.
 - DynamoDB searches are scans: fine for a small table, wrong for a large one.
-- `packages/bot/Dockerfile` and the GitHub Actions workflows were written and checked by running their commands locally. The image was **not built** and the workflows **have not run** on GitHub. Terraform was validated (`fmt`, `validate`), never applied.
+- CI runs on GitHub Actions and also builds the bot image, starts it and runs the sample exam inside it. The image is **not published**, and the manual deploy, publish and Terraform workflows **have not run**. Terraform was validated (`fmt`, `validate`), never applied.
 - The only real-browser site shipped is an **invented sample site**. Another site is a configuration file for `--site configured` (or its own adapter), and only sites whose terms allow automated access should get one: you are responsible for having permission, and no configuration for a real site is part of this repository. The connector has no login, CAPTCHA, proxy or stealth features, on purpose.
 - Learning assumes the site's feedback is truthful and that a question's text identifies it.
 

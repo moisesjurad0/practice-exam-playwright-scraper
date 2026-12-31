@@ -39,7 +39,7 @@ remote plans, and the old setup should be reproducible without being the default
 - Free-plan terms and limits change; the documented 500 managed resources and one remote
   concurrent run were read on 2026-12-27 and must be re-checked (the pricing page did not confirm a
   free plan when read). One host is far below that limit.
-- The workflows have not been run on GitHub from this repository, and no HCP Terraform
+- The plan and apply workflows have not been run on GitHub from this repository, and no HCP Terraform
   organization was contacted while writing this. They were validated as YAML and the Terraform
   shapes with `terraform validate` on v1.5.6.
 - Anyone who enables this accepts a third-party service holding the state, which can contain
