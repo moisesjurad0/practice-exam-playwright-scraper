@@ -34,7 +34,7 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --all-packages --locked
-      - run: uv run pytest packages -q -m "not browser"
+      - run: uv run pytest packages tests -q -m "not browser"
 
   e2e:
     runs-on: ubuntu-latest
