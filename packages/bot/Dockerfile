@@ -1,6 +1,6 @@
 # Bot image: the exam-bot API plus a Chromium it can drive.
 # Build from the REPOSITORY ROOT:  docker build -f packages/bot/Dockerfile -t exam-bot .
-# Status: written and linted by reading only; this image has not been built on the author's PC.
+# CI builds this image, starts it and runs the bundled sample exam inside it (.github/workflows/ci.yml).
 FROM python:3.14-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /usr/local/bin/uv
@@ -21,6 +21,11 @@ RUN mkdir -p packages/api/src/exam_api packages/bot/src/exam_bot \
     && uv sync --frozen --no-dev --package exam-bot --no-install-workspace
 
 COPY packages/bot/src packages/bot/src
+# The Playwright driver's Node needs libatomic.so.1, which the slim image does not ship.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN uv sync --frozen --no-dev --package exam-bot --no-editable \
     && playwright install --with-deps chromium \
     && useradd --create-home bot \

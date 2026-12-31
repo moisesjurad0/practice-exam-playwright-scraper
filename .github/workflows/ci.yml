@@ -75,3 +75,21 @@ jobs:
           context: .
           file: packages/bot/Dockerfile
           push: false
+          load: true
+          tags: exam-bot:ci
+      - name: start the image and run the sample exam inside it
+        run: |
+          docker run -d --name bot -p 8080:8080 exam-bot:ci
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8080/ok
+          curl -fsS -X POST http://127.0.0.1:8080/run/1
+          for _ in $(seq 90); do
+            state=$(curl -fsS http://127.0.0.1:8080/run/1)
+            status=$(jq -r .status <<<"$state")
+            if [ "$status" = finished ] || [ "$status" = failed ]; then break; fi
+            sleep 2
+          done
+          echo "$state"
+          jq -e '.status == "finished" and .mastered' <<<"$state"
+      - name: container logs
+        if: always()
+        run: docker logs bot || true
