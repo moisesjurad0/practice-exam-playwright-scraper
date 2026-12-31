@@ -1,0 +1,71 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Questions API (FastAPI on Lambda behind API Gateway, answers in DynamoDB). Example, not deployed.
+
+# KNOWN LIMIT: the API has no authentication. Do not expose it publicly as is.
+# To add it, enable ApiKeyRequired / an authorizer on the Api below.
+
+Parameters:
+  StageName:
+    Type: String
+    Default: Prod
+  CorsOrigins:
+    Type: String
+    Default: ""
+    Description: Comma-separated browser origins allowed to call the API. Empty means none.
+
+Globals:
+  Function:
+    Runtime: python3.14
+    Architectures:
+      - x86_64
+    Timeout: 10
+    MemorySize: 256
+
+Resources:
+  AnswersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+        - AttributeName: answer_text
+          KeyType: RANGE
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: answer_text
+          AttributeType: S
+
+  QuestionsApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: !Ref StageName
+
+  QuestionsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      # Assembled by the steps in README.md ("Build for Lambda").
+      CodeUri: build/lambda/
+      Handler: exam_api.entrypoints.lambda_handler.handler
+      Environment:
+        Variables:
+          API_TABLE_PYSICAL_ID: !Ref AnswersTable
+          CORS_ORIGINS: !Ref CorsOrigins
+          ROOT_PATH: !Sub "/${StageName}"
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AnswersTable
+      Events:
+        Proxy:
+          Type: Api
+          Properties:
+            RestApiId: !Ref QuestionsApi
+            Path: /{proxy+}
+            Method: ANY
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the API
+    Value: !Sub "https://${QuestionsApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}/"

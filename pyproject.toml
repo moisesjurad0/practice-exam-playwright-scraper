@@ -1,0 +1,60 @@
+[project]
+name = "practice-exam-playwright-scraper"
+version = "0.0.0"
+description = "Workspace root: a practice-exam collector made of a Questions API and a site-agnostic bot."
+requires-python = ">=3.14"
+license = "MIT"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=9",
+    "pytest-cov>=7",
+    "mypy>=1.19",
+    "ruff>=0.14",
+    "pillow>=12",
+    "httpx>=0.28",
+    "moto[dynamodb]>=5.1",
+    "boto3-stubs[dynamodb]>=1.40",
+    "import-linter>=2.18",
+    "imageio-ffmpeg>=0.6",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+exam-api = { workspace = true }
+exam-bot = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["packages/api/src", "packages/bot/src", "packages/api/tests", "packages/bot/tests", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PT", "RET", "RUF", "S", "ANN", "N"]
+ignore = ["S101"]  # assert is the point of a test suite
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["ANN", "S", "PLR2004"]
+"tests/**" = ["ANN", "S"]
+"scripts/**" = ["S", "ANN"]
+
+[tool.mypy]
+strict = true
+python_version = "3.14"
+mypy_path = ["packages/api/src", "packages/bot/src", "scripts"]
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["imageio_ffmpeg"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+addopts = "-ra --import-mode=importlib"
+pythonpath = ["scripts"]
+markers = ["browser: needs a real browser (Chromium, or Chrome via EXAM_BOT_BROWSER_CHANNEL)"]

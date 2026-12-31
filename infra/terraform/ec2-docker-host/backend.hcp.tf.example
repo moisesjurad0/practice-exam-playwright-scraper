@@ -1,0 +1,17 @@
+# OPTIONAL: HCP Terraform (formerly Terraform Cloud) as the remote backend.
+#
+# Off by default. To opt in, copy this file to `backend.hcp.tf` (same folder), then
+# provide the organization and workspace through environment variables, never in a file:
+#
+#   export TF_CLOUD_ORGANIZATION="<your-organization>"
+#   export TF_WORKSPACE="<an-existing-workspace>"
+#   terraform login            # or set TF_TOKEN_app_terraform_io
+#   terraform init
+#
+# An empty `cloud` block is required when you configure it only through environment
+# variables. Terraform reads TF_CLOUD_ORGANIZATION when `organization` is omitted and
+# TF_WORKSPACE when `workspaces` is omitted; the workspace must already exist.
+# With no file named `backend.hcp.tf`, state stays local (see ADR-0010 and ADR-0011).
+terraform {
+  cloud {}
+}

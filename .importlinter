@@ -1,0 +1,85 @@
+# Dependency rule, checked by tests/architecture/test_dependency_rule.py (also: uv run lint-imports).
+# Contracts are grouped by package. Names of API contracts start with "api-": the test relies on it.
+
+[importlinter]
+root_packages =
+    exam_api
+    exam_bot
+include_external_packages = True
+
+# ---------------------------------------------------------------- exam_api
+
+[importlinter:contract:api-layers]
+name = api-layers: dependencies point inwards
+type = layers
+layers =
+    exam_api.entrypoints
+    exam_api.composition
+    exam_api.adapters
+    exam_api.application
+    exam_api.domain
+
+[importlinter:contract:api-write-and-read-are-independent]
+name = api-write-and-read-are-independent: the command side and the query side never import each other
+type = independence
+modules =
+    exam_api.application.write
+    exam_api.application.read
+
+[importlinter:contract:api-core-has-no-frameworks]
+name = api-core-has-no-frameworks: domain and application import no framework or SDK
+type = forbidden
+source_modules =
+    exam_api.domain
+    exam_api.application
+forbidden_modules =
+    boto3
+    botocore
+    fastapi
+    starlette
+    pydantic
+    mangum
+
+# ---------------------------------------------------------------- exam_bot
+# Names of bot contracts start with "bot-".
+
+[importlinter:contract:bot-layers]
+name = bot-layers: dependencies point inwards
+type = layers
+layers =
+    exam_bot.cli
+    exam_bot.plugins
+    exam_bot.adapters | exam_bot.api | exam_bot.testing
+    exam_bot.application
+    exam_bot.domain
+
+[importlinter:contract:bot-adapters-are-independent]
+name = bot-adapters-are-independent: one adapter never imports another
+type = independence
+modules =
+    exam_bot.adapters.file_store
+    exam_bot.adapters.http_store
+    exam_bot.adapters.memory_store
+    exam_bot.adapters.configured_site
+    exam_bot.adapters.simulated_site
+
+[importlinter:contract:bot-core-has-no-frameworks]
+name = bot-core-has-no-frameworks: domain and application import no browser, HTTP or web framework
+type = forbidden
+source_modules =
+    exam_bot.domain
+    exam_bot.application
+forbidden_modules =
+    playwright
+    httpx
+    fastapi
+    starlette
+    uvicorn
+
+[importlinter:contract:bot-and-api-are-separate-contexts]
+name = bot-and-api-are-separate-contexts: the bot never imports the API's code (they meet over HTTP)
+type = forbidden
+source_modules =
+    exam_bot
+forbidden_modules =
+    exam_api

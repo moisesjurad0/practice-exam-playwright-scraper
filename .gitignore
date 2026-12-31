@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Environment and secrets (never commit values)
+.env
+.env.*
+!.env.example
+*.pem
+samconfig*.toml
+
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+
+# AWS SAM
+.aws-sam/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Recorder scratch
+.scratch/
+
+# Local learning files
+knowledge.json
+answers.json
+
+# Site configurations of real sites stay out of the repository (docs/architecture/configured-site.md)
+/site-configs/
+
+# Local recordings of the showcase video (kept outside git)
+recordings/

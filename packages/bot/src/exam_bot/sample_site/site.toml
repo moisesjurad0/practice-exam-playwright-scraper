@@ -1,0 +1,44 @@
+# Example site configuration: the INVENTED sample site shipped in this folder.
+#
+# This file is the only place that says how the sample site is laid out. The connector
+# (`--site configured --site-config <this file>`) has no site knowledge of its own.
+# Every key is documented in docs/architecture/configured-site.md.
+
+[site]
+name = "invented-sample-site"
+# You are responsible for having permission to automate any site you describe here.
+# Set this to true only if the site's owner or terms allow it. This sample site is invented.
+permission_confirmed = true
+# `{base_url}` comes from --site-url / --serve-sample (or from `base_url` below); `{exam}` is the exam number.
+exam_url = "{base_url}/index.html?exam={exam}"
+timeout_ms = 10000
+# Visible after the page loads when the site has no such exam.
+not_found = "#error"
+viewport = [760, 640]
+
+[questions]
+text = "#question-text"
+option = "#options li"
+# Relative to one option element. Left out: the option element itself.
+option_control = "input"
+
+[questions.kind]
+source = "attribute"
+selector = "#question-panel"
+attribute = "data-type"
+
+[navigation]
+next = "#next"
+
+[results]
+ready = "#result-panel"
+
+[feedback]
+entry = "#feedback > li"
+question = ".q-text"
+option = "ul li"
+option_text = ".o-text"
+# A marker that is on the option element or inside it.
+option_correct = "[data-verdict='correct']"
+option_wrong = "[data-verdict='wrong']"
+entry_correct = "[data-result='correct']"

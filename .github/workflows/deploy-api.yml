@@ -1,0 +1,84 @@
+name: Deploy API (manual)
+
+# Manual only, and inert until the repository variable AWS_DEPLOY_ROLE_ARN is set
+# to an IAM role that trusts this repository through GitHub OIDC. No keys are stored.
+on:
+  workflow_dispatch:
+    inputs:
+      stack_name:
+        description: CloudFormation stack name
+        required: true
+        default: practice-exam-api
+      region:
+        description: AWS region
+        required: true
+        default: us-east-1
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-api-${{ inputs.stack_name }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+    steps:
+      - name: Guard (not configured means nothing is deployed)
+        id: guard
+        run: |
+          if [ -z "$AWS_DEPLOY_ROLE_ARN" ]; then
+            echo "::notice::not configured: nothing deployed (set the repository variable AWS_DEPLOY_ROLE_ARN)"
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.guard.outputs.configured == 'true'
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: steps.guard.outputs.configured == 'true'
+        with:
+          enable-cache: true
+
+      - uses: aws-actions/setup-sam@v3
+        if: steps.guard.outputs.configured == 'true'
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        if: steps.guard.outputs.configured == 'true'
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ inputs.region }}
+
+      - name: Assemble the Lambda code directory
+        if: steps.guard.outputs.configured == 'true'
+        run: |
+          uv export --no-dev --no-hashes --package exam-api --no-emit-workspace --no-annotate \
+            --no-emit-package uvicorn --no-emit-package click --no-emit-package h11 \
+            -o packages/api/requirements-lambda.txt
+          uv pip install --target packages/api/build/lambda --python-platform x86_64-manylinux2014 \
+            --python-version 3.14 --only-binary :all: -r packages/api/requirements-lambda.txt
+          cp -r packages/api/src/exam_api packages/api/build/lambda/
+
+      - name: sam build
+        if: steps.guard.outputs.configured == 'true'
+        run: sam build --template-file packages/api/template.yaml
+
+      - name: sam deploy
+        if: steps.guard.outputs.configured == 'true'
+        env:
+          STACK_NAME: ${{ inputs.stack_name }}
+          AWS_REGION_INPUT: ${{ inputs.region }}
+        run: |
+          sam deploy \
+            --stack-name "$STACK_NAME" \
+            --region "$AWS_REGION_INPUT" \
+            --capabilities CAPABILITY_IAM \
+            --resolve-s3 \
+            --no-confirm-changeset \
+            --no-fail-on-empty-changeset

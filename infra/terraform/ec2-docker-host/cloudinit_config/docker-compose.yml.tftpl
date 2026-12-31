@@ -1,0 +1,8 @@
+services:
+  bot:
+    image: ${image}
+    env_file: /home/ec2-user/.env
+    restart: unless-stopped
+    ports:
+      # The bot (exam-bot serve) listens on 8080 inside the container (see packages/bot/Dockerfile).
+      - "80:8080"

@@ -1,0 +1,24 @@
+[project]
+name = "exam-bot"
+version = "0.1.0"
+description = "Site-agnostic bot: walks a practice exam through a site adapter and saves what it learns."
+readme = "README.md"
+requires-python = ">=3.14"
+license = "MIT"
+dependencies = [
+    "httpx>=0.28",
+    "fastapi>=0.130",
+    "uvicorn>=0.38",
+    "playwright>=1.55",
+]
+
+[project.scripts]
+exam-bot = "exam_bot.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["browser: needs a real browser (Chromium, or Chrome via EXAM_BOT_BROWSER_CHANNEL)"]

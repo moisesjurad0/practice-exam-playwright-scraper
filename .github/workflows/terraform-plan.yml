@@ -1,0 +1,64 @@
+name: Terraform plan (optional, HCP Terraform)
+
+# Plan only. Inert unless BOTH are set:
+#   - repository variable TF_PLAN_ENABLED = 'true'
+#   - repository secret   TF_API_TOKEN    (an HCP Terraform API token)
+# plus the repository variables TF_CLOUD_ORGANIZATION and TF_WORKSPACE.
+# Unconfigured, every run is a green no-op with a notice. Nothing is applied here
+# (see terraform-apply.yml and ADR-0011).
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "infra/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-plan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    env:
+      TF_PLAN_ENABLED: ${{ vars.TF_PLAN_ENABLED }}
+      TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+      TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
+      TF_WORKSPACE: ${{ vars.TF_WORKSPACE }}
+    defaults:
+      run:
+        working-directory: infra/terraform/ec2-docker-host
+    steps:
+      - name: Guard (not configured means nothing runs)
+        id: guard
+        working-directory: .
+        run: |
+          if [ "$TF_PLAN_ENABLED" = "true" ] && [ -n "$TF_API_TOKEN" ] \
+            && [ -n "$TF_CLOUD_ORGANIZATION" ] && [ -n "$TF_WORKSPACE" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::not configured: no plan run (set TF_PLAN_ENABLED=true, TF_CLOUD_ORGANIZATION, TF_WORKSPACE and the secret TF_API_TOKEN)"
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.guard.outputs.configured == 'true'
+
+      - uses: hashicorp/setup-terraform@v4
+        if: steps.guard.outputs.configured == 'true'
+        with:
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+
+      - name: Opt in to the HCP Terraform backend
+        if: steps.guard.outputs.configured == 'true'
+        run: cp backend.hcp.tf.example backend.hcp.tf
+
+      - name: init
+        if: steps.guard.outputs.configured == 'true'
+        run: terraform init -input=false
+
+      - name: plan (no apply)
+        if: steps.guard.outputs.configured == 'true'
+        run: terraform plan -input=false

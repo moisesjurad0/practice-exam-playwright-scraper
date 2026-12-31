@@ -1,0 +1,17 @@
+#!/bin/bash
+# Runs once, as root, on the first boot (cloud-init). Rendered by Terraform.
+set -euo pipefail
+cd /home/ec2-user
+
+dnf update -y
+dnf install -y docker
+systemctl enable --now docker
+usermod -aG docker ec2-user
+
+# Docker Compose v2 plugin, pinned to the version given in the Terraform variables.
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL "https://github.com/docker/compose/releases/download/${compose_version}/docker-compose-linux-$(uname -m)" \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+docker compose up -d

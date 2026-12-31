@@ -1,0 +1,79 @@
+# Cut list for docs/media/demo.gif. Times are seconds in recordings/latest/master.webm (the
+# uncut run: attempt 1 is 0 to 16 s, attempt 2 is 16 to 33 s). Edit and run:
+#     uv run python scripts/build_gif.py
+# Details: docs/showcase/re-editing-the-gif.md
+
+[gif]
+width = 1280    # pixels; the video is recorded at 1520 x 1280, so this is a downscale
+fps = 10        # frames that do not change are merged, so a lower fps mostly costs smoothness
+colors = 256    # one palette is made for this GIF alone
+
+[[scene]]
+card = "Attempt 1: guessing"
+lines = [
+  "The Questions API is empty. The bot knows nothing,",
+  "so for every question it picks the first option.",
+]
+hold = 3.0
+
+[[scene]]
+start = 0.4
+end = 10.0
+speed = 1.6
+caption = "Attempt 1: the bot answers every question with its first option"
+
+[[scene]]
+start = 10.0
+end = 16.0
+speed = 1.0
+caption = "The site grades it: 2 of 5 (40%) and marks each chosen option right or wrong"
+
+[[scene]]
+card = "Attempt 1 scored {a1_percent}%"
+lines = [
+  "{a1_correct} of {a1_total} questions right.",
+  "Each verdict becomes a fact stored in the Questions API:",
+  "  {a1_new} new answers stored",
+]
+hold = 4.0
+
+[[scene]]
+card = "Attempt 2: using what it learned"
+lines = [
+  "Known correct answers are chosen. Known wrong options are",
+  "skipped. Only what is still unknown gets guessed.",
+]
+hold = 3.5
+
+[[scene]]
+start = 16.4
+end = 26.0
+speed = 1.6
+caption = "Attempt 2: same exam, now answering from what it stored"
+
+[[scene]]
+start = 26.0
+end = 32.8
+speed = 1.0
+caption = "The site grades it: 5 of 5 (100%)"
+
+[[scene]]
+card = "Attempt 2 scored {a2_percent}%"
+lines = [
+  "Attempt 1: {a1_percent}%   ->   attempt 2: {a2_percent}%",
+  "{stored} answers stored in total, {stored_correct} of them correct.",
+  "A third run would store nothing: it already knows the exam.",
+]
+hold = 4.5
+
+# ---------------------------------------------------------------------------------------------
+# LATER, when the cloud run has really been recorded (not before; nothing here is faked):
+# record it as its own video (Terraform plan, approval, apply; the AWS console showing the
+# resources; the same bot run on the host; destroy) and add its scenes at the places below.
+# docs/showcase/end-to-end-video.md has the shot list and what must never be on screen.
+#
+#   - Before the first card:  Terraform plan / apply   ("A commit changes the infrastructure")
+#   - After the last card:    the AWS console with the stored items, then destroy
+#
+# A cut of another video will need a `source = "cloud.webm"` key; that key does not exist yet.
+# ---------------------------------------------------------------------------------------------

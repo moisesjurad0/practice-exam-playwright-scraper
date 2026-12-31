@@ -1,0 +1,21 @@
+# Copy to terraform.tfvars (git-ignored) and adjust. Documentation-only values.
+
+region        = "us-east-1"
+# The container runs Chromium: t3a.nano (0.5 GiB) is too small for it (an expectation, not a
+# measurement). t3a.small has 2 GiB. See docs/showcase/end-to-end-video.md.
+instance_type = "t3a.small"
+
+# Container image to run; build and publish it yourself (see packages/bot/Dockerfile).
+image = "ghcr.io/example/quiz-bot:0.1.0"
+
+# Closed by default: no HTTP or SSH ingress unless you list a range.
+allowed_http_cidrs = ["203.0.113.0/24"]
+allowed_ssh_cidr   = []
+
+# Optional: import a public key. Leave empty to use SSM Session Manager instead.
+ssh_public_key_path = ""
+
+container_env = {
+  EXAM_BOT_STORE   = "http"
+  EXAM_BOT_API_URL = "https://<api-id>.execute-api.<region>.amazonaws.com/Prod"
+}

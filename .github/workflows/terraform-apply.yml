@@ -1,0 +1,64 @@
+name: Terraform apply (manual, optional, HCP Terraform)
+
+# Manual only. Inert unless the repository variable TF_PLAN_ENABLED is 'true' and the
+# secret TF_API_TOKEN is set (plus TF_CLOUD_ORGANIZATION and TF_WORKSPACE variables).
+# The apply job also needs the `production` environment: configure required reviewers on
+# it so a person approves each run. Not run by CI (see ADR-0009, ADR-0011).
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type "apply" to confirm
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-apply
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.guard.outputs.configured }}
+    env:
+      TF_PLAN_ENABLED: ${{ vars.TF_PLAN_ENABLED }}
+      TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+      TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
+      TF_WORKSPACE: ${{ vars.TF_WORKSPACE }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - name: Guard (not configured means nothing is applied)
+        id: guard
+        run: |
+          if [ "$TF_PLAN_ENABLED" = "true" ] && [ -n "$TF_API_TOKEN" ] \
+            && [ -n "$TF_CLOUD_ORGANIZATION" ] && [ -n "$TF_WORKSPACE" ] \
+            && [ "$CONFIRM" = "apply" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::not configured or not confirmed: nothing applied"
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  apply:
+    needs: guard
+    if: needs.guard.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
+      TF_WORKSPACE: ${{ vars.TF_WORKSPACE }}
+    defaults:
+      run:
+        working-directory: infra/terraform/ec2-docker-host
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+      - name: Opt in to the HCP Terraform backend
+        run: cp backend.hcp.tf.example backend.hcp.tf
+      - run: terraform init -input=false
+      - run: terraform apply -input=false -auto-approve
